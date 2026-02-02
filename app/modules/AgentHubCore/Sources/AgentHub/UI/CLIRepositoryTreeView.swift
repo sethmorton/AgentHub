@@ -21,8 +21,8 @@ public struct CLIRepositoryTreeView: View {
   let isSessionMonitored: (String) -> Bool
   let onToggleMonitoring: (CLISession) -> Void
   let onCreateWorktree: () -> Void
-  let onOpenTerminalForWorktree: (WorktreeBranch) -> Void
-  let onStartInHubForWorktree: (WorktreeBranch) -> Void
+  let onOpenTerminalForWorktree: (WorktreeBranch, Bool) -> Void  // (worktree, dangerouslySkipPermissions)
+  let onStartInHubForWorktree: (WorktreeBranch, Bool) -> Void  // (worktree, dangerouslySkipPermissions)
   let onDeleteWorktree: ((WorktreeBranch) -> Void)?
   let getCustomName: ((String) -> String?)?
   var showLastMessage: Bool = false
@@ -43,8 +43,8 @@ public struct CLIRepositoryTreeView: View {
     isSessionMonitored: @escaping (String) -> Bool,
     onToggleMonitoring: @escaping (CLISession) -> Void,
     onCreateWorktree: @escaping () -> Void,
-    onOpenTerminalForWorktree: @escaping (WorktreeBranch) -> Void,
-    onStartInHubForWorktree: @escaping (WorktreeBranch) -> Void,
+    onOpenTerminalForWorktree: @escaping (WorktreeBranch, Bool) -> Void,
+    onStartInHubForWorktree: @escaping (WorktreeBranch, Bool) -> Void,
     onDeleteWorktree: ((WorktreeBranch) -> Void)? = nil,
     getCustomName: ((String) -> String?)? = nil,
     showLastMessage: Bool = false,
@@ -87,8 +87,8 @@ public struct CLIRepositoryTreeView: View {
             worktree: worktree,
             isExpanded: worktree.isExpanded,
             onToggleExpanded: { onToggleWorktreeExpanded(worktree) },
-            onOpenTerminal: { onOpenTerminalForWorktree(worktree) },
-            onStartInHub: { onStartInHubForWorktree(worktree) },
+            onOpenTerminal: { skipPerms in onOpenTerminalForWorktree(worktree, skipPerms) },
+            onStartInHub: { skipPerms in onStartInHubForWorktree(worktree, skipPerms) },
             onDeleteWorktree: {
               worktreeToDelete = worktree
               showDeleteConfirmation = true
@@ -252,8 +252,8 @@ public struct CLIRepositoryTreeView: View {
       isSessionMonitored: { _ in false },
       onToggleMonitoring: { _ in },
       onCreateWorktree: { },
-      onOpenTerminalForWorktree: { _ in },
-      onStartInHubForWorktree: { _ in }
+      onOpenTerminalForWorktree: { _, _ in },
+      onStartInHubForWorktree: { _, _ in }
     )
 
     // Collapsed repository
@@ -279,8 +279,8 @@ public struct CLIRepositoryTreeView: View {
       isSessionMonitored: { _ in false },
       onToggleMonitoring: { _ in },
       onCreateWorktree: { },
-      onOpenTerminalForWorktree: { _ in },
-      onStartInHubForWorktree: { _ in }
+      onOpenTerminalForWorktree: { _, _ in },
+      onStartInHubForWorktree: { _, _ in }
     )
   }
   .padding()

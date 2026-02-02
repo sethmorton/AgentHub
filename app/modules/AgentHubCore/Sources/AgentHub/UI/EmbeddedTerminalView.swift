@@ -51,6 +51,7 @@ public struct EmbeddedTerminalView: NSViewRepresentable {
   let claudeClient: (any ClaudeCode)?
   let initialPrompt: String?  // Optional: prompt to include with resume command
   let viewModel: CLISessionsViewModel?  // For shared terminal storage
+  let dangerouslySkipPermissions: Bool  // If true, launches Claude with --dangerously-skip-permissions
 
   public init(
     terminalKey: String,
@@ -58,7 +59,8 @@ public struct EmbeddedTerminalView: NSViewRepresentable {
     projectPath: String,
     claudeClient: (any ClaudeCode)?,
     initialPrompt: String? = nil,
-    viewModel: CLISessionsViewModel? = nil
+    viewModel: CLISessionsViewModel? = nil,
+    dangerouslySkipPermissions: Bool = false
   ) {
     self.terminalKey = terminalKey
     self.sessionId = sessionId
@@ -66,6 +68,7 @@ public struct EmbeddedTerminalView: NSViewRepresentable {
     self.claudeClient = claudeClient
     self.initialPrompt = initialPrompt
     self.viewModel = viewModel
+    self.dangerouslySkipPermissions = dangerouslySkipPermissions
   }
 
   public func makeNSView(context: Context) -> TerminalContainerView {
@@ -79,7 +82,8 @@ public struct EmbeddedTerminalView: NSViewRepresentable {
         projectPath: projectPath,
         claudeClient: claudeClient,
         initialPrompt: initialPrompt,
-        isDark: isDark
+        isDark: isDark,
+        dangerouslySkipPermissions: dangerouslySkipPermissions
       )
     }
 
@@ -90,7 +94,8 @@ public struct EmbeddedTerminalView: NSViewRepresentable {
       projectPath: projectPath,
       claudeClient: claudeClient,
       initialPrompt: initialPrompt,
-      isDark: isDark
+      isDark: isDark,
+      dangerouslySkipPermissions: dangerouslySkipPermissions
     )
     return containerView
   }
@@ -161,7 +166,8 @@ public class TerminalContainerView: NSView, ManagedLocalProcessTerminalViewDeleg
     projectPath: String,
     claudeClient: (any ClaudeCode)?,
     initialPrompt: String? = nil,
-    isDark: Bool = true
+    isDark: Bool = true,
+    dangerouslySkipPermissions: Bool = false
   ) {
     guard !isConfigured else { return }
     isConfigured = true
@@ -191,7 +197,8 @@ public class TerminalContainerView: NSView, ManagedLocalProcessTerminalViewDeleg
       sessionId: sessionId,
       projectPath: projectPath,
       claudeClient: claudeClient,
-      initialPrompt: initialPrompt
+      initialPrompt: initialPrompt,
+      dangerouslySkipPermissions: dangerouslySkipPermissions
     )
     registerProcessIfNeeded(for: terminal)
   }
@@ -269,7 +276,8 @@ public class TerminalContainerView: NSView, ManagedLocalProcessTerminalViewDeleg
     sessionId: String?,
     projectPath: String,
     claudeClient: (any ClaudeCode)?,
-    initialPrompt: String? = nil
+    initialPrompt: String? = nil,
+    dangerouslySkipPermissions: Bool = false
   ) {
     // Find the Claude executable
     let command = claudeClient?.configuration.command ?? "claude"
@@ -321,6 +329,7 @@ public class TerminalContainerView: NSView, ManagedLocalProcessTerminalViewDeleg
 #endif
 
     // Build command: resume existing session (-r) or start new session
+    let permissionFlag = dangerouslySkipPermissions ? " --dangerously-skip-permissions" : ""
     let shellCommand: String
     if let sessionId = sessionId, !sessionId.isEmpty, !sessionId.hasPrefix("pending-") {
       // Resume existing session
@@ -329,18 +338,18 @@ public class TerminalContainerView: NSView, ManagedLocalProcessTerminalViewDeleg
       // Include initial prompt if provided (for inline edit requests)
       if let prompt = initialPrompt, !prompt.isEmpty {
         let escapedPrompt = prompt.replacingOccurrences(of: "'", with: "'\\''")
-        shellCommand = "cd '\(escapedPath)' && exec '\(escapedClaudePath)' -r '\(escapedSessionId)' '\(escapedPrompt)'"
+        shellCommand = "cd '\(escapedPath)' && exec '\(escapedClaudePath)'\(permissionFlag) -r '\(escapedSessionId)' '\(escapedPrompt)'"
       } else {
-        shellCommand = "cd '\(escapedPath)' && exec '\(escapedClaudePath)' -r '\(escapedSessionId)'"
+        shellCommand = "cd '\(escapedPath)' && exec '\(escapedClaudePath)'\(permissionFlag) -r '\(escapedSessionId)'"
       }
     } else {
       // Start NEW session (no -r flag)
       // Include initial prompt if provided (triggers immediate session file creation)
       if let prompt = initialPrompt, !prompt.isEmpty {
         let escapedPrompt = prompt.replacingOccurrences(of: "'", with: "'\\''")
-        shellCommand = "cd '\(escapedPath)' && exec '\(escapedClaudePath)' '\(escapedPrompt)'"
+        shellCommand = "cd '\(escapedPath)' && exec '\(escapedClaudePath)'\(permissionFlag) '\(escapedPrompt)'"
       } else {
-        shellCommand = "cd '\(escapedPath)' && exec '\(escapedClaudePath)'"
+        shellCommand = "cd '\(escapedPath)' && exec '\(escapedClaudePath)'\(permissionFlag)"
       }
     }
 

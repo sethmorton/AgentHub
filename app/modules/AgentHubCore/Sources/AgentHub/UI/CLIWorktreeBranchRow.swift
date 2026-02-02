@@ -15,8 +15,8 @@ public struct CLIWorktreeBranchRow: View {
   let worktree: WorktreeBranch
   let isExpanded: Bool
   let onToggleExpanded: () -> Void
-  let onOpenTerminal: () -> Void
-  let onStartInHub: () -> Void
+  let onOpenTerminal: (Bool) -> Void  // Parameter: dangerouslySkipPermissions
+  let onStartInHub: (Bool) -> Void  // Parameter: dangerouslySkipPermissions
   let onDeleteWorktree: (() -> Void)?
   let onConnectSession: (CLISession) -> Void
   let onCopySessionId: (CLISession) -> Void
@@ -30,6 +30,7 @@ public struct CLIWorktreeBranchRow: View {
 
   @State private var visibleSessionCount: Int = 5
   @State private var showNewSessionMenu: Bool = false
+  @State private var dangerouslySkipPermissions: Bool = false
 
   // Initial visible sessions and load increment
   private let initialVisibleSessions = 5
@@ -66,8 +67,8 @@ public struct CLIWorktreeBranchRow: View {
     worktree: WorktreeBranch,
     isExpanded: Bool,
     onToggleExpanded: @escaping () -> Void,
-    onOpenTerminal: @escaping () -> Void,
-    onStartInHub: @escaping () -> Void,
+    onOpenTerminal: @escaping (Bool) -> Void,
+    onStartInHub: @escaping (Bool) -> Void,
     onDeleteWorktree: (() -> Void)? = nil,
     onConnectSession: @escaping (CLISession) -> Void,
     onCopySessionId: @escaping (CLISession) -> Void,
@@ -186,9 +187,22 @@ public struct CLIWorktreeBranchRow: View {
           .help("Start new Claude session")
           .popover(isPresented: $showNewSessionMenu, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 0) {
+              // Bypass permissions toggle
+              Toggle(isOn: $dangerouslySkipPermissions) {
+                Label("Bypass Permissions", systemImage: "exclamationmark.shield")
+                  .foregroundColor(dangerouslySkipPermissions ? .orange : .secondary)
+              }
+              .toggleStyle(.checkbox)
+              .padding(.horizontal, 12)
+              .padding(.vertical, 8)
+              .help("Launch with --dangerously-skip-permissions flag")
+
+              Divider()
+
               Button(action: {
+                let skipPerms = dangerouslySkipPermissions
                 showNewSessionMenu = false
-                onStartInHub()
+                onStartInHub(skipPerms)
               }) {
                 Label("Start in Hub", systemImage: "square.grid.2x2")
                   .frame(maxWidth: .infinity, alignment: .leading)
@@ -202,8 +216,9 @@ public struct CLIWorktreeBranchRow: View {
               Divider()
 
               Button(action: {
+                let skipPerms = dangerouslySkipPermissions
                 showNewSessionMenu = false
-                onOpenTerminal()
+                onOpenTerminal(skipPerms)
               }) {
                 Label("Open in Terminal", systemImage: "terminal")
                   .frame(maxWidth: .infinity, alignment: .leading)
@@ -214,7 +229,7 @@ public struct CLIWorktreeBranchRow: View {
               .contentShape(Rectangle())
             }
             .padding(.vertical, 8)
-            .frame(width: 180)
+            .frame(width: 200)
           }
         }
         .padding(.vertical, 14)
@@ -303,8 +318,8 @@ public struct CLIWorktreeBranchRow: View {
       ),
       isExpanded: true,
       onToggleExpanded: {},
-      onOpenTerminal: {},
-      onStartInHub: {},
+      onOpenTerminal: { _ in },
+      onStartInHub: { _ in },
       onConnectSession: { _ in },
       onCopySessionId: { _ in },
       onOpenSessionFile: { _ in },
@@ -334,8 +349,8 @@ public struct CLIWorktreeBranchRow: View {
       ),
       isExpanded: false,
       onToggleExpanded: {},
-      onOpenTerminal: {},
-      onStartInHub: {},
+      onOpenTerminal: { _ in },
+      onStartInHub: { _ in },
       onConnectSession: { _ in },
       onCopySessionId: { _ in },
       onOpenSessionFile: { _ in },
@@ -355,8 +370,8 @@ public struct CLIWorktreeBranchRow: View {
       ),
       isExpanded: true,
       onToggleExpanded: {},
-      onOpenTerminal: {},
-      onStartInHub: {},
+      onOpenTerminal: { _ in },
+      onStartInHub: { _ in },
       onConnectSession: { _ in },
       onCopySessionId: { _ in },
       onOpenSessionFile: { _ in },

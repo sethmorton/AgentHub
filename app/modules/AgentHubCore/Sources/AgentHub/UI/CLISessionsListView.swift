@@ -520,29 +520,38 @@ public struct CLISessionsListView: View {
             onCreateWorktree: {
               createWorktreeRepository = repository
             },
-            onOpenTerminalForWorktree: { worktree in
+            onOpenTerminalForWorktree: { worktree, dangerouslySkipPermissions in
               Task {
                 let check = await viewModel.checkBeforeOpeningTerminal(worktree)
 
                 if !check.needsCheckout {
                   // Already on correct branch or is a worktree - open directly
-                  _ = await viewModel.openTerminalAndAutoObserve(worktree, skipCheckout: true)
+                  _ = await viewModel.openTerminalAndAutoObserve(
+                    worktree,
+                    skipCheckout: true,
+                    dangerouslySkipPermissions: dangerouslySkipPermissions
+                  )
                 } else if check.hasUncommittedChanges {
                   // Need checkout but have uncommitted changes - show confirmation
+                  // TODO: Pass dangerouslySkipPermissions through confirmation flow
                   terminalConfirmation = TerminalConfirmation(
                     worktree: worktree,
                     currentBranch: check.currentBranch
                   )
                 } else {
                   // Need checkout but no uncommitted changes - proceed with checkout
-                  _ = await viewModel.openTerminalAndAutoObserve(worktree, skipCheckout: false)
+                  _ = await viewModel.openTerminalAndAutoObserve(
+                    worktree,
+                    skipCheckout: false,
+                    dangerouslySkipPermissions: dangerouslySkipPermissions
+                  )
                 }
               }
             },
-            onStartInHubForWorktree: { worktree in
+            onStartInHubForWorktree: { worktree, dangerouslySkipPermissions in
               // Start a new Claude session in the Hub's embedded terminal
               // No external terminal is opened - runs directly in the embedded terminal
-              viewModel.startNewSessionInHub(worktree)
+              viewModel.startNewSessionInHub(worktree, dangerouslySkipPermissions: dangerouslySkipPermissions)
             },
             onDeleteWorktree: { worktree in
               Task {

@@ -214,7 +214,8 @@ public final class CLISessionsViewModel {
     projectPath: String,
     claudeClient: (any ClaudeCode)?,
     initialPrompt: String?,
-    isDark: Bool = true
+    isDark: Bool = true,
+    dangerouslySkipPermissions: Bool = false
   ) -> TerminalContainerView {
     if let existing = activeTerminals[key] {
       #if DEBUG
@@ -239,7 +240,8 @@ public final class CLISessionsViewModel {
       projectPath: projectPath,
       claudeClient: claudeClient,
       initialPrompt: initialPrompt,
-      isDark: isDark
+      isDark: isDark,
+      dangerouslySkipPermissions: dangerouslySkipPermissions
     )
     activeTerminals[key] = terminal
     return terminal
@@ -824,8 +826,13 @@ public final class CLISessionsViewModel {
   /// - Parameters:
   ///   - worktree: The worktree to open
   ///   - skipCheckout: If true, skips git checkout even for non-worktrees (already on correct branch)
+  ///   - dangerouslySkipPermissions: If true, launches Claude with --dangerously-skip-permissions flag
   /// - Returns: An error if launching failed, nil on success
-  public func openTerminalInWorktree(_ worktree: WorktreeBranch, skipCheckout: Bool = false) -> Error? {
+  public func openTerminalInWorktree(
+    _ worktree: WorktreeBranch,
+    skipCheckout: Bool = false,
+    dangerouslySkipPermissions: Bool = false
+  ) -> Error? {
     guard let claudeClient = claudeClient else {
       return NSError(
         domain: "CLISessionsViewModel",
@@ -839,7 +846,8 @@ public final class CLISessionsViewModel {
       branchName: worktree.name,
       isWorktree: worktree.isWorktree,
       skipCheckout: skipCheckout,
-      claudeClient: claudeClient
+      claudeClient: claudeClient,
+      dangerouslySkipPermissions: dangerouslySkipPermissions
     )
   }
 
@@ -897,13 +905,22 @@ public final class CLISessionsViewModel {
   /// - Parameters:
   ///   - worktree: The worktree to open
   ///   - skipCheckout: If true, skips git checkout even for non-worktrees
+  ///   - dangerouslySkipPermissions: If true, launches Claude with --dangerously-skip-permissions flag
   /// - Returns: An error if launching failed, nil on success
-  public func openTerminalAndAutoObserve(_ worktree: WorktreeBranch, skipCheckout: Bool = false) async -> Error? {
+  public func openTerminalAndAutoObserve(
+    _ worktree: WorktreeBranch,
+    skipCheckout: Bool = false,
+    dangerouslySkipPermissions: Bool = false
+  ) async -> Error? {
     // Capture existing session IDs in this worktree
     existingSessionIdsBeforeTerminal = Set(worktree.sessions.map { $0.id })
     pendingAutoObserveWorktreePath = worktree.path
 
-    let error = openTerminalInWorktree(worktree, skipCheckout: skipCheckout)
+    let error = openTerminalInWorktree(
+      worktree,
+      skipCheckout: skipCheckout,
+      dangerouslySkipPermissions: dangerouslySkipPermissions
+    )
 
     if error == nil {
       // Wait for session to be created, then refresh
@@ -924,12 +941,18 @@ public final class CLISessionsViewModel {
   ///   - skipCheckout: If true, skips git checkout even for non-worktrees
   /// - Returns: An error if launching failed, nil on success
   /// Starts a new Claude session in the Hub's embedded terminal (not external terminal)
-  /// - Parameter worktree: The worktree to start the session in
-  public func startNewSessionInHub(_ worktree: WorktreeBranch) {
+  /// - Parameters:
+  ///   - worktree: The worktree to start the session in
+  ///   - dangerouslySkipPermissions: If true, launches Claude with --dangerously-skip-permissions flag
+  public func startNewSessionInHub(_ worktree: WorktreeBranch, dangerouslySkipPermissions: Bool = false) {
     // Each pending session gets a unique ID, so no need to clear existing terminals
     // Terminals are now keyed by session ID, not worktree path
     // No auto-prompt: let user type naturally in the terminal
-    let pending = PendingHubSession(worktree: worktree, initialPrompt: nil)
+    let pending = PendingHubSession(
+      worktree: worktree,
+      initialPrompt: nil,
+      dangerouslySkipPermissions: dangerouslySkipPermissions
+    )
     pendingHubSessions.append(pending)
 
 #if DEBUG
